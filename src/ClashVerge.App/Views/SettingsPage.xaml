@@ -1,0 +1,229 @@
+<UserControl x:Class="ClashVerge.App.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:ClashVerge.App"
+             xmlns:vm="clr-namespace:ClashVerge.App.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsPageViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <app:BoolToVisibilityConverter x:Key="BoolVis"/>
+        <app:InvertBoolConverter x:Key="InvertBool"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <!-- 内核缺失提示 -->
+            <Border Style="{StaticResource Card}"
+                    BorderBrush="{StaticResource DelaySlowBrush}"
+                    Visibility="{Binding IsCoreInstalled, Converter={StaticResource BoolVis}, ConverterParameter=invert}">
+                <StackPanel>
+                    <TextBlock Text="未找到 mihomo 内核" Style="{StaticResource Heading}"
+                               Foreground="{StaticResource DelaySlowBrush}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                               Text="应用只是内核的管理器，真正转发流量的是 mihomo。请下载对应架构的 mihomo，重命名为 verge-mihomo.exe，放到下面的路径："/>
+                    <TextBox Text="{Binding CorePath, Mode=OneWay}" IsReadOnly="True" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 高级区开关 -->
+            <Button Content="{Binding AdvancedToggleText}" Command="{Binding ToggleAdvancedCommand}"
+                    HorizontalAlignment="Left" Margin="0,0,0,10"/>
+
+            <!-- 内存（高级） -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="内存" Style="{StaticResource Heading}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="内核是 Go 写的，默认策略偏向省 CPU 多占内存。下面几项用更频繁的 GC 和按需读盘换更低的内存占用，代价是 CPU 略升 —— 代理场景下 CPU 本来就闲。"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="内核内存上限" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding CoreMemoryLimitMb}"/>
+                        <TextBlock Grid.Column="2" Text="MB。0 = 不限制，建议 64" Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                    <CheckBox Content="激进 GC（更低内存峰值）" IsChecked="{Binding CoreGcAggressive}"/>
+                    <CheckBox Content="省内存加载地理数据库（省几十 MB，首次匹配略慢）"
+                              IsChecked="{Binding GeodataMemConservative}"/>
+                    <CheckBox Content="关闭进程名匹配（多数订阅用不到，省内存和 CPU）"
+                              IsChecked="{Binding DisableProcessMatch}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 端口（高级） -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="端口" Style="{StaticResource Heading}"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="混合代理端口" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding MixedPort}"/>
+                        <TextBlock Grid.Column="2" Text="HTTP 与 SOCKS5 共用" Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="内核控制端口" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding ControllerPort}"/>
+                        <TextBlock Grid.Column="2" Text="仅监听 127.0.0.1，带密钥鉴权"
+                                   Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 内核选项 -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="内核" Style="{StaticResource Heading}"/>
+                    <CheckBox Content="允许局域网连接" IsChecked="{Binding AllowLan}"/>
+                    <CheckBox Content="启用 IPv6" IsChecked="{Binding EnableIpv6}"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="160"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="日志级别" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}"
+                                  SelectedItem="{Binding LogLevel}"/>
+                    </Grid>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="延迟测试地址" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding LatencyTestUrl}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 自动切换 -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="自动切换" Style="{StaticResource Heading}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="自动选择/故障转移/负载均衡这类组，只在每次健康检查时才发现当前节点已死并切走。订阅方常给 180~300 秒，节点挂掉后就要断这么久。调小能显著缩短，代价是多一点探测流量。"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="健康检查间隔" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding HealthCheckInterval}"/>
+                        <TextBlock Grid.Column="2" Text="秒。0 = 沿用订阅设置，建议 30~60"
+                                   Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="注意：手动选择（Selector）类型的组永远不会自动切换，这是 Clash 的设计。要自动切换，得在代理页把该组选到「自动选择」之类的组上，而不是直接选某个具体节点。"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 特权服务（高级，日常用顶栏 TUN 开关即可） -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="特权服务" Style="{StaticResource Heading}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="TUN 模式需要创建虚拟网卡，普通用户权限做不到，因此由一个以 LocalSystem 运行的服务代为拉起内核。勾选顶栏的 TUN 会自动安装，这里只在排障或彻底清理时才需要。"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="状态：" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ServiceStatusText}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="卸载服务" Command="{Binding UninstallServiceCommand}"
+                                IsEnabled="{Binding ServiceBusy, Converter={StaticResource InvertBool}}"/>
+                        <Button Content="刷新状态" Command="{Binding RefreshServiceStatusCommand}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- TUN 细节（高级） -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="TUN 模式" Style="{StaticResource Heading}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                               Text="由虚拟网卡接管全部流量，不遵循系统代理设置的程序（不少游戏和客户端）也会被代理。开启后无需再开系统代理。"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,6"
+                               Text="开关在顶栏，这里只调参数。改完记得保存并应用。"/>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="协议栈" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding TunStacks}"
+                                  SelectedItem="{Binding TunStack}"/>
+                        <TextBlock Grid.Column="2" Text="gvisor 兼容性最好" Style="{StaticResource MutedText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="160"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="虚拟网卡名" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding TunDevice}"/>
+                    </Grid>
+
+                    <CheckBox Content="严格路由（防泄漏，但可能与 VPN、虚拟机网卡冲突）"
+                              IsChecked="{Binding TunStrictRoute}" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 系统代理绕过（高级） -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="系统代理" Style="{StaticResource Heading}"/>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="绕过列表，分号分隔。只对遵循 Windows 代理设置的程序生效；不遵循的需要 TUN 模式（本版本未实现）。"/>
+                    <TextBox Text="{Binding SystemProxyBypass}" TextWrapping="Wrap"
+                             AcceptsReturn="True" Height="80" VerticalScrollBarVisibility="Auto"/>
+                    <Button Content="恢复默认" Command="{Binding ResetBypassCommand}"
+                            HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 数据目录 -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="数据目录" Style="{StaticResource Heading}"/>
+                    <TextBox Text="{Binding HomeDir, Mode=OneWay}" IsReadOnly="True"/>
+                    <Button Content="在资源管理器中打开" Command="{Binding OpenHomeDirCommand}"
+                            HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal">
+                <Button Content="保存并应用" Style="{StaticResource AccentButton}"
+                        Command="{Binding SaveCommand}" Padding="20,8"/>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource MutedText}"
+                           VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

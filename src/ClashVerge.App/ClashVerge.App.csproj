@@ -1,0 +1,62 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClashVerge.Core\ClashVerge.Core.csproj" />
+
+    <!--
+      服务是独立进程，不作为程序集引用；这里只为保证构建顺序，
+      产物由下面的 CopyServiceOutput 复制过来。
+      ServiceInstaller 会在 App 输出目录里找 ClashVerge.Service.exe。
+    -->
+    <ProjectReference Include="..\ClashVerge.Service\ClashVerge.Service.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyServiceOutput" AfterTargets="Build">
+    <!--
+      递归复制，保留目录结构。平台相关程序集在 runtimes/ 子目录下，
+      只拷顶层的话服务在目标机上会因为缺程序集而启动超时。
+    -->
+    <ItemGroup>
+      <ServiceOutput Include="..\ClashVerge.Service\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ServiceOutput)"
+          DestinationFiles="@(ServiceOutput->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- mihomo 内核放这里，应用不自带，需用户自行下载 -->
+  <Target Name="EnsureSidecarDir" AfterTargets="Build">
+    <MakeDir Directories="$(OutDir)sidecar" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.11" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+
+    <!--
+      内存优化。桌面代理工具是常驻后台的，宁可多花一点 CPU 也要少占内存。
+      ServerGC 会按 CPU 核心数开多个堆，对单窗口应用是纯浪费。
+      ConcurrentGC 的后台线程也会额外占一份内存。
+      RetainVMGarbageCollection=false 让 GC 及时把段还给操作系统，而不是留着复用。
+    -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
+
+    <!-- 分层编译：启动快，热路径仍会被完全优化 -->
+    <TieredCompilationQuickJit>true</TieredCompilationQuickJit>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,26 @@
+# 构建产物
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+
+# mihomo 内核由用户自行下载，不入库
+# 体积 47MB，且有独立的许可与版本节奏
+src/ClashVerge.App/sidecar/
+**/sidecar/*.exe
+
+# 运行时数据（含订阅链接与控制密钥，绝不能提交）
+*.local.yaml
+verge.yaml
+profiles.yaml
+clash-verge-runtime.yaml
+
+# IDE
+.vs/
+.idea/
+*.swp
+
+# 日志
+*.log
